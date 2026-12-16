@@ -1,0 +1,20 @@
+:root{color-scheme:light dark;--bg:#eef2f1;--card:#fff;--ink:#14201d;--acc:#176b57}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1412;--card:#18221f;--ink:#e8f0ed;--acc:#2f9c80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 110px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+h1,h2,p{margin:0}h2{font-size:17px}small{display:block;opacity:.65;font-size:12px}
+.card{background:var(--card);border-radius:20px;padding:16px;display:grid;gap:10px}
+.hero{background:var(--acc);color:#fff;border-radius:28px;padding:24px;display:grid;gap:8px}.hero strong{font-size:40px}.hero button{background:#fff;color:#14201d}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bar{display:flex;flex-wrap:wrap;gap:8px}.bar>*{flex:1}
+input,select,button{font:inherit;color:inherit;border:0;border-radius:12px;padding:11px;width:100%;background:var(--card);min-width:0}
+.card input,.card select{background:var(--bg)}label{display:grid;gap:4px;font-size:14px}
+button{background:var(--acc);color:#fff;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center}button:disabled{opacity:.5}
+.ghost,nav button,.row,.cal button{background:none;color:inherit}
+.row{justify-content:flex-start;text-align:left;background:var(--card)}.row span{flex:1}
+i{width:8px;height:8px;border-radius:9px;background:#999;flex:none}i.husband{background:#2f7de1}i.wife{background:#e05a9a}
+progress{width:100%;accent-color:var(--acc)}.err{color:#d9534f}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0;flex-direction:column}.cal button.on{background:var(--acc);color:#fff}.cal span{display:flex;gap:2px;height:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:color-mix(in srgb,var(--card) 80%,transparent);backdrop-filter:blur(20px);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex-direction:column;padding:4px 0;gap:2px}nav small{font-size:10px}nav .on{color:var(--acc)}
+.modal{position:fixed;inset:0;background:#0007;display:grid;align-items:end;justify-items:center;z-index:2}.modal form{width:100%;max-width:640px;max-height:92dvh;overflow:auto}
+.login{max-width:360px;margin:20vh auto}

@@ -1,0 +1,166 @@
+import {useCallback,useEffect,useState,FormEvent} from 'react';
+import {Wallet,List,Landmark,Target,Calendar,Settings,Plus} from 'lucide-react';
+import {BarChart,Bar,XAxis,Tooltip,ResponsiveContainer} from 'recharts';
+
+type Row=Record<string,any>;
+type Db=Record<string,Row[]>;
+type Field=[key:string,label:string,type?:string,options?:string[][]];
+
+const URL_=import.meta.env.VITE_API_URL;
+const who:Record<string,string>={husband:'Муж',wife:'Жена',shared:'Общее'};
+const owners=Object.entries(who);
+const money=(n:number)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(n);
+const iso=(d=new Date())=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const sum=(a:Row[])=>a.reduce((s,x)=>s+Number(x.amount),0);
+
+async function api(body:Row){
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)});
+  const j=await r.json();
+  if(!j.ok)throw Error(j.error);
+  return j.data;
+}
+
+const FORMS:Record<string,Field[]>={
+  Transactions:[['type','Тип','select',[['expense','Расход'],['income','Доход']]],['amount','Сумма','number'],['category','Категория','category'],['date','Дата','date'],['owner','Чья','select',owners],['comment','Комментарий']],
+  Debts:[['name','Название'],['total','Остаток долга на сегодня','number'],['rate','Ставка, % годовых','number'],['payment','Платёж в месяц','number'],['nextDate','Следующий платёж','date'],['owner','Чей','select',owners]],
+  DebtPayments:[['amount','В счёт основного долга','number'],['date','Дата','date']],
+  Wishlist:[['name','Цель'],['price','Стоимость','number'],['targetDate','Желаемая дата','date'],['monthly','Или откладываю в месяц','number'],['owner','Чья','select',owners]],
+  Savings:[['amount','Сумма взноса','number'],['date','Дата','date']],
+  Calendar:[['title','Название'],['date','Дата','date'],['time','Время','time'],['type','Тип','select',['Событие','Праздник','День рождения','Важное дело','Оплата счетов','Счётчики','Другое'].map(x=>[x,x])],['repeat','Повтор','select',[['','Нет'],['day','Каждый день'],['week','Каждую неделю'],['month','Каждый месяц'],['year','Каждый год']]],['owner','Чьё','select',owners],['comment','Описание']]
+};
+const CATS=['Продукты','Транспорт','Жильё и ЖКУ','Здоровье','Одежда','Развлечения','Покупки','Дети','Кредиты','Зарплата мужа','Зарплата жены','Подработка','Подарки','Прочее'];
+const OPTIONAL=['comment','time','repeat','monthly','targetDate','nextDate'];
+
+function payoff(balance:number,rate:number,pay:number){
+  let months=0,interest=0;
+  while(balance>0.01&&months<600){const i=balance*rate/1200;if(pay<=i)return null;interest+=i;balance+=i-pay;months++}
+  return balance>0.01?null:{months,interest};
+}
+function occurs(e:Row,day:string){
+  if(day<e.date)return false;
+  if(day===e.date)return true;
+  const a=new Date(e.date),b=new Date(day);
+  if(e.repeat==='day')return true;
+  if(e.repeat==='week')return a.getUTCDay()===b.getUTCDay();
+  const last=new Date(Date.UTC(b.getUTCFullYear(),b.getUTCMonth()+1,0)).getUTCDate();
+  const sameDay=b.getUTCDate()===Math.min(a.getUTCDate(),last);
+  if(e.repeat==='month')return sameDay;
+  return e.repeat==='year'&&sameDay&&a.getUTCMonth()===b.getUTCMonth();
+}
+
+export default function App(){
+  const [token,setToken]=useState(localStorage.getItem('t')||'');
+  const [db,setDb]=useState<Db|null>(null);
+  const [tab,setTab]=useState(0);
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [edit,setEdit]=useState<{table:string,row:Row}|null>(null);
+  const [member,setMember]=useState('all');
+  const [from,setFrom]=useState(iso().slice(0,8)+'01');
+  const [to,setTo]=useState(iso());
+  const [q,setQ]=useState('');
+  const [sort,setSort]=useState('date');
+  const [month,setMonth]=useState(iso().slice(0,7));
+  const [day,setDay]=useState(iso());
+  const [extra,setExtra]=useState(5000);
+
+  const fail=(e:Error)=>{if(e.message==='AUTH'){localStorage.removeItem('t');setToken('');setDb(null)}else setError(e.message==='Failed to fetch'?'Нет соединения. Повторите попытку':e.message)};
+  const load=useCallback(()=>{if(token)api({action:'list',token}).then(d=>{setDb(d);setError('')}).catch(fail)},[token]);
+  useEffect(()=>{load();const i=setInterval(load,60000);window.addEventListener('focus',load);return()=>{clearInterval(i);window.removeEventListener('focus',load)}},[load]);
+
+  async function run(body:Row){
+    setBusy(true);setError('');
+    try{await api({token,...body});setEdit(null);load();return true}catch(e){fail(e as Error);return false}finally{setBusy(false)}
+  }
+  async function login(ev:FormEvent<HTMLFormElement>){
+    ev.preventDefault();setBusy(true);setError('');
+    try{const r=await api({action:'login',...Object.fromEntries(new FormData(ev.currentTarget))});localStorage.setItem('t',r.token);setToken(r.token)}catch(e){fail(e as Error)}finally{setBusy(false)}
+  }
+
+  if(!token)return <form className="login card" onSubmit={login}><h1>Family Finance</h1>
+    <select name="user"><option value="husband">Муж</option><option value="wife">Жена</option></select>
+    <input name="password" type="password" placeholder="Пароль" required/>
+    <button disabled={busy}>{busy?'Входим…':'Войти'}</button><p className="err">{error}</p></form>;
+  if(!db)return <main><p>{error||'Загружаем данные…'}</p>{error&&<button onClick={load}>Повторить</button>}</main>;
+
+  const open=(table:string,row:Row={})=>setEdit({table,row:{id:crypto.randomUUID(),date:iso(),owner:'shared',type:table==='Calendar'?'Событие':'expense',...row}});
+  const add=(table:string,label:string,row?:Row)=><button onClick={()=>open(table,row)}><Plus size={16}/>{label}</button>;
+  const tx=db.Transactions.filter(x=>member==='all'||x.owner===member);
+  const period=tx.filter(x=>x.date>=from&&x.date<=to);
+  const inc=sum(period.filter(x=>x.type==='income')),exp=sum(period.filter(x=>x.type==='expense'));
+  const cash=sum(tx.filter(x=>x.type==='income'))-sum(tx.filter(x=>x.type==='expense'));
+  const paid=(t:string,id:string)=>sum(db[t].filter(x=>x.parentId===id));
+  const debts=db.Debts.filter(x=>member==='all'||x.owner===member).map(d=>({...d,left:Math.max(0,d.total-paid('DebtPayments',d.id))} as Row));
+  const goals=db.Wishlist.filter(x=>member==='all'||x.owner===member);
+  const cats=Object.entries(period.filter(x=>x.type==='expense').reduce((a:Row,x)=>({...a,[x.category]:(a[x.category]||0)+Number(x.amount)}),{})).sort((a:any,b:any)=>b[1]-a[1]) as [string,number][];
+  const chart=[5,4,3,2,1,0].map(n=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-n);const m=iso(d).slice(0,7),a=tx.filter(x=>x.date.startsWith(m));return{m:m.slice(5),Доход:sum(a.filter(x=>x.type==='income')),Расход:sum(a.filter(x=>x.type==='expense'))}});
+  const item=(table:string,r:Row,title:string,sub:string,value='')=><button className="row" key={r.id} onClick={()=>open(table,r)}><i className={r.owner}/><span>{title}<small>{sub}</small></span><b>{value}</b></button>;
+  const history=(t:string,id:string)=>db[t].filter(x=>x.parentId===id).map(p=>item(t,p,'Взнос',p.date+', '+who[p.author],money(+p.amount)));
+  const [y,m]=month.split('-').map(Number);
+  const offset=(new Date(y,m-1,1).getDay()+6)%7;
+  const days=Array.from({length:new Date(y,m,0).getDate()},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));
+  const soon=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return iso(d)}).flatMap(d=>db.Calendar.filter(e=>occurs(e,d)).map(e=>({d,e})));
+  const titles=['Финансы','Операции','Долги','Цели','Календарь','Настройки'];
+  const icons=[Wallet,List,Landmark,Target,Calendar,Settings];
+
+  return <><main>
+    <h1>{titles[tab]}</h1>
+    {error&&<p className="err">{error} <button onClick={load}>Обновить</button></p>}
+    {tab<4&&<div className="bar"><select value={member} onChange={e=>setMember(e.target.value)}><option value="all">Вся семья</option>{owners.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+      {tab<2&&<><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/><input type="date" value={to} onChange={e=>setTo(e.target.value)}/></>}</div>}
+
+    {tab===0&&<>
+      <section className="hero"><small>Остаток за всё время</small><strong>{money(cash)}</strong>{add('Transactions','Добавить операцию')}</section>
+      <div className="grid">{[['Доход',inc],['Расход',exp],['Разница',inc-exp],['Долги',debts.reduce((s,d)=>s+d.left,0)],['Накоплено',goals.reduce((s,g)=>s+paid('Savings',g.id),0)]].map(([l,v])=><div className="card" key={l}><small>{l}</small><b>{money(v as number)}</b></div>)}
+        <div className="card"><small>Активные цели</small><b>{goals.filter(g=>paid('Savings',g.id)<g.price).length}</b></div></div>
+      <div className="card"><ResponsiveContainer height={200}><BarChart data={chart}><XAxis dataKey="m"/><Tooltip formatter={(v)=>money(Number(v))}/><Bar dataKey="Доход" fill="#1f9d74" radius={4}/><Bar dataKey="Расход" fill="#e0784f" radius={4}/></BarChart></ResponsiveContainer></div>
+      <div className="card"><h2>Расходы по категориям</h2>{cats.length?cats.map(([c,v])=><label key={c}>{c}: {money(v)}<progress value={v} max={exp}/></label>):<p>За этот период расходов нет</p>}
+        {inc>0&&<p>Удалось сохранить {Math.round((inc-exp)/inc*100)}% дохода</p>}</div>
+      {soon.length>0&&<div className="card"><h2>Ближайшие 7 дней</h2>{soon.map(({d,e})=><p key={d+e.id}>{d.slice(5)} {e.title}</p>)}</div>}
+    </>}
+
+    {tab===1&&<>{add('Transactions','Добавить операцию')}
+      <div className="bar"><input placeholder="Поиск по категории и комментарию" value={q} onChange={e=>setQ(e.target.value)}/><select value={sort} onChange={e=>setSort(e.target.value)}><option value="date">По дате</option><option value="amount">По сумме</option></select></div>
+      {period.filter(x=>(x.category+' '+x.comment).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>sort==='date'?b.date.localeCompare(a.date):b.amount-a.amount).map(x=>item('Transactions',x,x.category,`${x.date}, ${who[x.owner]} ${x.comment}`,(x.type==='income'?'+':'−')+money(+x.amount)))}
+      {!period.length&&<p>Операций за период нет. Добавьте первую.</p>}</>}
+
+    {tab===2&&<>{add('Debts','Добавить долг')}
+      <label>Доплата в месяц для сравнения<input type="number" min="0" value={extra} onChange={e=>setExtra(+e.target.value)}/></label>
+      {[...debts].sort((a,b)=>b.rate-a.rate).map((d,i)=>{const a=payoff(d.left,+d.rate,+d.payment),b=payoff(d.left,+d.rate,+d.payment+extra);return <div className="card" key={d.id}>
+        {item('Debts',d,d.name,`${d.rate}%, платёж ${money(+d.payment)} ${d.nextDate}`,money(d.left))}
+        <progress value={d.total-d.left} max={d.total}/>
+        {a?<p>Осталось {a.months} мес., проценты около {money(a.interest)}</p>:<p className="err">Платёж не покрывает долг за 50 лет</p>}
+        {a&&b&&extra>0&&<p>С доплатой: быстрее на {a.months-b.months} мес., экономия около {money(a.interest-b.interest)}</p>}
+        {i===0&&debts.length>1&&d.left>0&&<p>Самая высокая ставка: по методу «лавина» доплачивайте сюда</p>}
+        {add('DebtPayments','Внести платёж',{parentId:d.id})}{history('DebtPayments',d.id)}</div>})}
+      <p><small>Расчёт приблизительный: ежемесячные проценты, без банковского графика и комиссий.</small></p></>}
+
+    {tab===3&&<>{add('Wishlist','Добавить цель')}
+      {goals.map(g=>{const saved=paid('Savings',g.id),left=Math.max(0,g.price-saved),n=g.targetDate?Math.max(1,Math.ceil((Date.parse(g.targetDate)-Date.now())/864e5)):0;return <div className="card" key={g.id}>
+        {item('Wishlist',g,g.name,`Осталось ${money(left)}`,Math.min(100,Math.round(saved/g.price*100))+'%')}
+        <progress value={saved} max={g.price}/>
+        {left>0&&n>0&&<p>В день {money(left/n)}, в неделю {money(left/Math.max(1,n/7))}, в месяц {money(left/Math.max(1,n/30.44))}</p>}
+        {left>0&&g.monthly>0&&<p>При {money(+g.monthly)} в месяц накопите за {Math.ceil(left/g.monthly)} мес.</p>}
+        {add('Savings','Внести деньги',{parentId:g.id})}{history('Savings',g.id)}</div>})}</>}
+
+    {tab===4&&<><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/>
+      <div className="cal">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=><small key={x}>{x}</small>)}
+        {days.map((d,i)=><button key={d} style={i?undefined:{gridColumnStart:offset+1}} className={d===day?'on':''} onClick={()=>setDay(d)}>{i+1}<span>{db.Calendar.filter(e=>occurs(e,d)).slice(0,3).map(e=><i key={e.id} className={e.owner}/>)}</span></button>)}</div>
+      <h2>{day}</h2>{db.Calendar.filter(e=>occurs(e,day)).map(e=>item('Calendar',e,e.title,`${e.time} ${e.type}, ${who[e.owner]}. ${e.comment}`))}
+      {add('Calendar','Добавить событие',{date:day})}</>}
+
+    {tab===5&&<form className="card" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await run({action:'password',...Object.fromEntries(new FormData(f))})){f.reset();alert('Пароль изменён')}}}>
+      <h2>Сменить пароль</h2><input name="old" type="password" placeholder="Старый пароль" required/><input name="next" type="password" placeholder="Новый, от 8 символов" minLength={8} required/><button disabled={busy}>Сохранить пароль</button>
+      <button type="button" className="ghost" onClick={async()=>{if(await run({action:'logout'}))fail(Error('AUTH'))}}>Выйти</button></form>}
+  </main>
+  <nav>{icons.map((I,i)=><button key={i} className={tab===i?'on':''} onClick={()=>setTab(i)}><I size={20}/><small>{titles[i]}</small></button>)}</nav>
+  {edit&&<div className="modal"><form className="card" onSubmit={e=>{e.preventDefault();run({action:'save',table:edit.table,row:edit.row})}}>
+    {FORMS[edit.table].map(([k,label,type='text',opts])=>{const p={value:edit.row[k]||'',required:!OPTIONAL.includes(k),onChange:(e:any)=>setEdit({...edit,row:{...edit.row,[k]:e.target.value}})};return <label key={k}>{label}
+      {opts?<select {...p}>{opts.map(([v,t])=><option key={v} value={v}>{t}</option>)}</select>:<input {...p} type={type==='category'?'text':type} list={type==='category'?'cats':undefined} step="0.01" min={k==='rate'||k==='monthly'?0:0.01}/>}</label>})}
+    <datalist id="cats">{[...new Set([...CATS,...db.Transactions.map(x=>x.category)])].map(c=><option key={c} value={c}/>)}</datalist>
+    {error&&<p className="err">{error}</p>}
+    <button disabled={busy}>{busy?'Сохраняем…':'Сохранить'}</button>
+    <button type="button" className="ghost" onClick={()=>setEdit(null)}>Отмена</button>
+    {edit.row.version&&<button type="button" className="ghost err" disabled={busy} onClick={()=>confirm('Удалить запись?')&&run({action:'delete',table:edit.table,row:edit.row})}>Удалить</button>}
+  </form></div>}</>;
+}
