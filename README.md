@@ -3,7 +3,6 @@
 1. Создайте пустую Google Таблицу → Расширения → Apps Script. Вставьте `apps-script/Code.gs`.
 2. Выберите функцию `setup`, нажмите «Выполнить», разрешите доступ. В журнале появятся временные пароли мужа и жены.
 3. Развернуть → Новое развертывание → Веб-приложение. Запуск от: «Я». Доступ: «Все». Скопируйте URL на `/exec`.
-4. https://script.google.com/macros/s/AKfycbxTzQwbB4V2DD7U6K0ni47G1yYMDGxYCNkmq-toNmg2lT-duLmEsu0b8orxIvaK5nfetw/exec
 5. Вставьте URL в `.env.production`.
 6. Загрузите проект (вместе с `.github`) в репозиторий GitHub, ветка `main`. Settings → Pages → Source: GitHub Actions.
 7. Откройте ссылку на телефоне, войдите, смените пароль. «Поделиться» → «На экран Домой».
