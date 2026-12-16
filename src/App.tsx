@@ -6,7 +6,7 @@ type Row=Record<string,any>;
 type Db=Record<string,Row[]>;
 type Field=[key:string,label:string,type?:string,options?:string[][]];
 
-const URL_=import.meta.env.VITE_API_URL;
+const URL_='https://script.google.com/macros/s/AKfycbxTzQwbB4V2DD7U6K0ni47G1yYMDGxYCNkmq-toNmg2lT-duLmEsu0b8orxIvaK5nfetw/exec';
 const who:Record<string,string>={husband:'Муж',wife:'Жена',shared:'Общее'};
 const owners=Object.entries(who);
 const money=(n:number)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:0}).format(n);
