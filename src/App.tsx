@@ -175,7 +175,7 @@ export default function App(){
       {add('Calendar','Добавить событие',{date:day})}</>}
 
     {tab===5&&<div className="card"><label>Тема оформления<select value={theme} disabled={busy} onChange={e=>{const v=e.target.value;setDb({...db,Prefs:[{theme:v}]});run({action:'theme',theme:v})}}>
-      <option value="">Как сейчас</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>Версия приложения: 3</small></div>}
+      <option value="">Темная</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>Версия приложения: 3</small></div>}
 
     {tab===5&&<form className="card" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await run({action:'password',...Object.fromEntries(new FormData(f))})){f.reset();alert('Пароль изменён')}}}>
       <h2>Сменить пароль</h2><input name="old" type="password" placeholder="Старый пароль" required/><input name="next" type="password" placeholder="Новый, от 8 символов" minLength={8} required/><button disabled={busy}>Сохранить пароль</button>
