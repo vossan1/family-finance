@@ -18,3 +18,12 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:color-mix(in 
 nav button{flex-direction:column;padding:4px 0;gap:2px}nav small{font-size:10px}nav .on{color:var(--acc)}
 .modal{position:fixed;inset:0;background:#0007;display:grid;align-items:end;justify-items:center;z-index:2}.modal form{width:100%;max-width:640px;max-height:92dvh;overflow:auto}
 .login{max-width:360px;margin:20vh auto}
+/* даты и время на iPhone */
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:44px;line-height:22px}
+input::-webkit-date-and-time-value{margin:0;text-align:left}
+.card,label{grid-template-columns:minmax(0,1fr)}
+
+/* стеклянное всплывающее меню */
+.modal{background:#0005}
+.modal .card{background:color-mix(in srgb,var(--card) 74%,transparent);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border:1px solid #ffffff22;border-radius:28px 28px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.modal .card input,.modal .card select{background:color-mix(in srgb,var(--bg) 70%,transparent)}
