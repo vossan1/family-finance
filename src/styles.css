@@ -18,6 +18,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:color-mix(in 
 nav button{flex-direction:column;padding:4px 0;gap:2px}nav small{font-size:10px}nav .on{color:var(--acc)}
 .modal{position:fixed;inset:0;background:#0007;display:grid;align-items:end;justify-items:center;z-index:2}.modal form{width:100%;max-width:640px;max-height:92dvh;overflow:auto}
 .login{max-width:360px;margin:20vh auto}
+
 /* даты и время на iPhone */
 input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-height:44px;line-height:22px}
 input::-webkit-date-and-time-value{margin:0;text-align:left}
@@ -27,3 +28,12 @@ input::-webkit-date-and-time-value{margin:0;text-align:left}
 .modal{background:#0005}
 .modal .card{background:color-mix(in srgb,var(--card) 74%,transparent);-webkit-backdrop-filter:blur(16px) saturate(150%);backdrop-filter:blur(16px) saturate(150%);border:1px solid #ffffff22;border-radius:28px 28px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 .modal .card input,.modal .card select{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+
+/* темы */
+:root[data-theme=light]{color-scheme:light;--bg:#eef2f1;--card:#fff;--ink:#14201d;--acc:#176b57}
+:root[data-theme=pink]{color-scheme:light;--bg:#ffdcee;--card:#fff4fa;--ink:#52103a;--acc:#d6247a}
+[data-theme=pink] .hero{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%23ff4fa3'%3E%3Cpath d='M20 12l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM122 96l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z'/%3E%3C/g%3E%3Cg fill='%23f5b301'%3E%3Cpath d='M96 30l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5zM44 118l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'/%3E%3Ccircle cx='70' cy='70' r='1.5'/%3E%3Ccircle cx='145' cy='145' r='2'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(135deg,#ff5fb0,#c81d77 60%,#9d3fc4)}
+[data-theme=pink] .card{box-shadow:0 6px 20px #d6247a26}
+[data-theme=pink] body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%23ff4fa3'%3E%3Cpath d='M20 12l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM122 96l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z'/%3E%3C/g%3E%3Cg fill='%23f5b301'%3E%3Cpath d='M96 30l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5zM44 118l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'/%3E%3Ccircle cx='70' cy='70' r='1.5'/%3E%3Ccircle cx='145' cy='145' r='2'/%3E%3C/g%3E%3C/svg%3E");opacity:.3;animation:twinkle 3s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.65}}
+@media(prefers-reduced-motion:reduce){[data-theme=pink] body::after{animation:none}}
