@@ -93,7 +93,16 @@ export default function App(){
   const debts=db.Debts.filter(x=>member==='all'||x.owner===member).map(d=>({...d,left:Math.max(0,d.total-paid('DebtPayments',d.id))} as Row));
   const goals=db.Wishlist.filter(x=>member==='all'||x.owner===member);
   const cats=Object.entries(period.filter(x=>x.type==='expense').reduce((a:Row,x)=>({...a,[x.category]:(a[x.category]||0)+Number(x.amount)}),{})).sort((a:any,b:any)=>b[1]-a[1]) as [string,number][];
-  const chart=[5,4,3,2,1,0].map(n=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-n);const m=iso(d).slice(0,7),a=tx.filter(x=>x.date.startsWith(m));return{m:m.slice(5),Доход:sum(a.filter(x=>x.type==='income')),Расход:sum(a.filter(x=>x.type==='expense'))}});
+  const chart:Row[]=[];
+  const long=Date.parse(to)-Date.parse(from)>62*864e5;
+  for(let t=Date.parse(from);t<=Date.parse(to)&&chart.length<800;t+=864e5){
+    const d=new Date(t).toISOString().slice(0,10);
+    const key=long?d.slice(0,7):d;
+    if(chart.some(c=>c.key===key))continue;
+    const name=long?d.slice(5,7)+'.'+d.slice(2,4):from.slice(0,7)===to.slice(0,7)?String(+d.slice(8)):d.slice(8)+'.'+d.slice(5,7);
+    const a=period.filter(x=>x.date.startsWith(key));
+    chart.push({key,name,Доход:sum(a.filter(x=>x.type==='income')),Расход:sum(a.filter(x=>x.type==='expense'))});
+  }
   const item=(table:string,r:Row,title:string,sub:string,value='')=><button className="row" key={r.id} onClick={()=>open(table,r)}><i className={r.owner}/><span>{title}<small>{sub}</small></span><b>{value}</b></button>;
   const history=(t:string,id:string)=>db[t].filter(x=>x.parentId===id).map(p=>item(t,p,'Взнос',p.date+', '+who[p.author],money(+p.amount)));
   const [y,m]=month.split('-').map(Number);
@@ -113,7 +122,12 @@ export default function App(){
       <section className="hero"><small>Остаток за всё время</small><strong>{money(cash)}</strong>{add('Transactions','Добавить операцию')}</section>
       <div className="grid">{[['Доход',inc],['Расход',exp],['Разница',inc-exp],['Долги',debts.reduce((s,d)=>s+d.left,0)],['Накоплено',goals.reduce((s,g)=>s+paid('Savings',g.id),0)]].map(([l,v])=><div className="card" key={l}><small>{l}</small><b>{money(v as number)}</b></div>)}
         <div className="card"><small>Активные цели</small><b>{goals.filter(g=>paid('Savings',g.id)<g.price).length}</b></div></div>
-      <div className="card"><ResponsiveContainer height={200}><BarChart data={chart}><XAxis dataKey="m"/><Tooltip formatter={(v)=>money(Number(v))}/><Bar dataKey="Доход" fill="#1f9d74" radius={4}/><Bar dataKey="Расход" fill="#e0784f" radius={4}/></BarChart></ResponsiveContainer></div>
+      <div className="card"><h2>Доходы и расходы</h2><ResponsiveContainer height={200}><BarChart data={chart} barGap={1}>
+        <XAxis dataKey="name" axisLine={false} tickLine={false} minTickGap={6} tick={{fill:'currentColor',fontSize:11,opacity:.6}}/>
+        <Tooltip cursor={{fill:'currentColor',opacity:.08}} contentStyle={{background:'var(--card)',border:0,borderRadius:12,boxShadow:'0 6px 20px #0005'}} labelStyle={{color:'var(--ink)'}} formatter={(v)=>money(Number(v))}/>
+        <Bar dataKey="Доход" fill="#34c79a" radius={[6,6,0,0]} maxBarSize={18} minPointSize={(v:any)=>v?4:0}/>
+        <Bar dataKey="Расход" fill="#ff9166" radius={[6,6,0,0]} maxBarSize={18} minPointSize={(v:any)=>v?4:0}/>
+      </BarChart></ResponsiveContainer></div>
       <div className="card"><h2>Расходы по категориям</h2>{cats.length?cats.map(([c,v])=><label key={c}>{c}: {money(v)}<progress value={v} max={exp}/></label>):<p>За этот период расходов нет</p>}
         {inc>0&&<p>Удалось сохранить {Math.round((inc-exp)/inc*100)}% дохода</p>}</div>
       {soon.length>0&&<div className="card"><h2>Ближайшие 7 дней</h2>{soon.map(({d,e})=><p key={d+e.id}>{d.slice(5)} {e.title}</p>)}</div>}
