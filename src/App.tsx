@@ -77,6 +77,9 @@ export default function App(){
     try{const r=await api({action:'login',...Object.fromEntries(new FormData(ev.currentTarget))});localStorage.setItem('t',r.token);setToken(r.token)}catch(e){fail(e as Error)}finally{setBusy(false)}
   }
 
+  const theme:string=db?db.Prefs?.[0]?.theme||'':localStorage.getItem('theme')||'';
+  useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('theme',theme)},[theme]);
+
   if(!token)return <form className="login card" onSubmit={login}><h1>Family Finance</h1>
     <select name="user"><option value="husband">Муж</option><option value="wife">Жена</option></select>
     <input name="password" type="password" placeholder="Пароль" required/>
@@ -162,6 +165,9 @@ export default function App(){
         {days.map((d,i)=><button key={d} style={i?undefined:{gridColumnStart:offset+1}} className={d===day?'on':''} onClick={()=>setDay(d)}>{i+1}<span>{db.Calendar.filter(e=>occurs(e,d)).slice(0,3).map(e=><i key={e.id} className={e.owner}/>)}</span></button>)}</div>
       <h2>{day}</h2>{db.Calendar.filter(e=>occurs(e,day)).map(e=>item('Calendar',e,e.title,`${e.time} ${e.type}, ${who[e.owner]}. ${e.comment}`))}
       {add('Calendar','Добавить событие',{date:day})}</>}
+
+    {tab===5&&<div className="card"><label>Тема оформления<select value={theme} disabled={busy} onChange={e=>{const v=e.target.value;setDb({...db,Prefs:[{theme:v}]});run({action:'theme',theme:v})}}>
+      <option value="">Как сейчас</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label></div>}
 
     {tab===5&&<form className="card" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await run({action:'password',...Object.fromEntries(new FormData(f))})){f.reset();alert('Пароль изменён')}}}>
       <h2>Сменить пароль</h2><input name="old" type="password" placeholder="Старый пароль" required/><input name="next" type="password" placeholder="Новый, от 8 символов" minLength={8} required/><button disabled={busy}>Сохранить пароль</button>
