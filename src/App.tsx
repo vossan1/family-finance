@@ -31,6 +31,14 @@ const FORMS:Record<string,Field[]>={
 const CATS=['Продукты','Транспорт','Жильё и ЖКУ','Здоровье','Одежда','Развлечения','Покупки','Дети','Кредиты','Зарплата мужа','Зарплата жены','Подработка','Подарки','Прочее'];
 const OPTIONAL=['comment','time','repeat','monthly','targetDate','nextDate'];
 
+const STAR=`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%23ff4fa3'%3E%3Cpath d='M20 12l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM122 96l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z'/%3E%3C/g%3E%3Cg fill='%23f5b301'%3E%3Cpath d='M96 30l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5zM44 118l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'/%3E%3Ccircle cx='70' cy='70' r='1.5'/%3E%3Ccircle cx='145' cy='145' r='2'/%3E%3C/g%3E%3C/svg%3E")`;
+const THEMES:Record<string,string>={light:`:root{color-scheme:light;--bg:#eef2f1;--card:#fff;--ink:#14201d;--acc:#176b57}`,pink:`:root{color-scheme:light;--bg:#ffdcee;--card:#fff4fa;--ink:#52103a;--acc:#d6247a}
+.hero{background:${STAR},linear-gradient(135deg,#ff5fb0,#c81d77 60%,#9d3fc4)}
+.card{box-shadow:0 6px 20px #d6247a26}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;background:${STAR};opacity:.3;animation:twinkle 3s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.65}}
+@media(prefers-reduced-motion:reduce){body::after{animation:none}}`};
+
 function payoff(balance:number,rate:number,pay:number){
   let months=0,interest=0;
   while(balance>0.01&&months<600){const i=balance*rate/1200;if(pay<=i)return null;interest+=i;balance+=i-pay;months++}
@@ -115,7 +123,7 @@ export default function App(){
   const titles=['Финансы','Операции','Долги','Цели','Календарь','Настройки'];
   const icons=[Wallet,List,Landmark,Target,Calendar,Settings];
 
-  return <><main>
+  return <><style>{THEMES[theme]||''}</style><main>
     <h1>{titles[tab]}</h1>
     {error&&<p className="err">{error} <button onClick={load}>Обновить</button></p>}
     {tab<4&&<div className="bar"><select value={member} onChange={e=>setMember(e.target.value)}><option value="all">Вся семья</option>{owners.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
@@ -167,7 +175,7 @@ export default function App(){
       {add('Calendar','Добавить событие',{date:day})}</>}
 
     {tab===5&&<div className="card"><label>Тема оформления<select value={theme} disabled={busy} onChange={e=>{const v=e.target.value;setDb({...db,Prefs:[{theme:v}]});run({action:'theme',theme:v})}}>
-      <option value="">Как сейчас</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label></div>}
+      <option value="">Как сейчас</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>Версия приложения: 3</small></div>}
 
     {tab===5&&<form className="card" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await run({action:'password',...Object.fromEntries(new FormData(f))})){f.reset();alert('Пароль изменён')}}}>
       <h2>Сменить пароль</h2><input name="old" type="password" placeholder="Старый пароль" required/><input name="next" type="password" placeholder="Новый, от 8 символов" minLength={8} required/><button disabled={busy}>Сохранить пароль</button>
