@@ -39,6 +39,12 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;back
 @keyframes twinkle{to{opacity:.65}}
 @media(prefers-reduced-motion:reduce){body::after{animation:none}}`};
 
+const ICONS:Record<string,string>={'Праздник':'✨','День рождения':'🎂','Оплата счетов':'🧾','Важное дело':'❗','Событие':'❗'};
+const CAL_CSS=`.cal button{position:relative;overflow:hidden;min-height:54px;justify-content:center}.cal button em{position:relative;font-style:normal;font-weight:600;text-shadow:0 0 4px var(--bg)}.cal button span{position:absolute;bottom:4px}
+.cal button b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1;opacity:.55;pointer-events:none;letter-spacing:-8px}
+.cal button.on em{text-shadow:0 0 4px #000a}.cal button b.party{animation:pop 2.4s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.18);opacity:.7}}
+@media(prefers-reduced-motion:reduce){.cal button b.party{animation:none}}`;
+
 function payoff(balance:number,rate:number,pay:number){
   let months=0,interest=0;
   while(balance>0.01&&months<600){const i=balance*rate/1200;if(pay<=i)return null;interest+=i;balance+=i-pay;months++}
@@ -101,6 +107,8 @@ export default function App(){
   const inc=sum(period.filter(x=>x.type==='income')),exp=sum(period.filter(x=>x.type==='expense'));
   const cash=sum(tx.filter(x=>x.type==='income'))-sum(tx.filter(x=>x.type==='expense'));
   const paid=(t:string,id:string)=>sum(db[t].filter(x=>x.parentId===id));
+  const allCash=sum(db.Transactions.filter(x=>x.type==='income'))-sum(db.Transactions.filter(x=>x.type==='expense'));
+  const allSaved=db.Wishlist.reduce((s,g)=>s+paid('Savings',g.id),0);
   const debts=db.Debts.filter(x=>member==='all'||x.owner===member).map(d=>({...d,left:Math.max(0,d.total-paid('DebtPayments',d.id))} as Row));
   const goals=db.Wishlist.filter(x=>member==='all'||x.owner===member);
   const cats=Object.entries(period.filter(x=>x.type==='expense').reduce((a:Row,x)=>({...a,[x.category]:(a[x.category]||0)+Number(x.amount)}),{})).sort((a:any,b:any)=>b[1]-a[1]) as [string,number][];
@@ -123,14 +131,14 @@ export default function App(){
   const titles=['Финансы','Операции','Долги','Цели','Календарь','Настройки'];
   const icons=[Wallet,List,Landmark,Target,Calendar,Settings];
 
-  return <><style>{THEMES[theme]||''}</style><main>
+  return <><style>{CAL_CSS+(THEMES[theme]||'')}</style><main>
     <h1>{titles[tab]}</h1>
     {error&&<p className="err">{error} <button onClick={load}>Обновить</button></p>}
     {tab<4&&<div className="bar"><select value={member} onChange={e=>setMember(e.target.value)}><option value="all">Вся семья</option>{owners.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
       {tab<2&&<><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/><input type="date" value={to} onChange={e=>setTo(e.target.value)}/></>}</div>}
 
     {tab===0&&<>
-      <section className="hero"><small>Остаток за всё время</small><strong>{money(cash)}</strong>{add('Transactions','Добавить операцию')}</section>
+      <section className="hero"><small>{member==='shared'?'Всего денег: остаток и накопления':'Остаток за всё время'}</small><strong>{money(member==='shared'?allCash+allSaved:cash)}</strong>{member==='shared'&&<small>Остаток {money(allCash)} + накопления {money(allSaved)}</small>}{add('Transactions','Добавить операцию')}</section>
       <div className="grid">{[['Доход',inc],['Расход',exp],['Разница',inc-exp],['Долги',debts.reduce((s,d)=>s+d.left,0)],['Накоплено',goals.reduce((s,g)=>s+paid('Savings',g.id),0)]].map(([l,v])=><div className="card" key={l}><small>{l}</small><b>{money(v as number)}</b></div>)}
         <div className="card"><small>Активные цели</small><b>{goals.filter(g=>paid('Savings',g.id)<g.price).length}</b></div></div>
       <div className="card"><h2>Доходы и расходы</h2><ResponsiveContainer height={200}><BarChart data={chart} barGap={1}>
@@ -170,8 +178,9 @@ export default function App(){
 
     {tab===4&&<><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/>
       <div className="cal">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=><small key={x}>{x}</small>)}
-        {days.map((d,i)=><button key={d} style={i?undefined:{gridColumnStart:offset+1}} className={d===day?'on':''} onClick={()=>setDay(d)}>{i+1}<span>{db.Calendar.filter(e=>occurs(e,d)).slice(0,3).map(e=><i key={e.id} className={e.owner}/>)}</span></button>)}</div>
-      <h2>{day}</h2>{db.Calendar.filter(e=>occurs(e,day)).map(e=>item('Calendar',e,e.title,`${e.time} ${e.type}, ${who[e.owner]}. ${e.comment}`))}
+        {days.map((d,i)=>{const ev=db.Calendar.filter(e=>occurs(e,d));const marks=[...new Set(ev.map(e=>ICONS[e.type]).filter(Boolean))].slice(0,2);return <button key={d} style={i?undefined:{gridColumnStart:offset+1}} className={d===day?'on':''} onClick={()=>setDay(d)}>
+          {marks.length>0&&<b aria-hidden className={marks.some(x=>x==='✨'||x==='🎂')?'party':''}>{marks.join('')}</b>}<em>{i+1}</em><span>{ev.slice(0,3).map(e=><i key={e.id} className={e.owner}/>)}</span></button>})}</div>
+      <h2>{day}</h2>{db.Calendar.filter(e=>occurs(e,day)).map(e=>item('Calendar',e,(ICONS[e.type]||'')+' '+e.title,`${e.time} ${e.type}, ${who[e.owner]}. ${e.comment}`))}
       {add('Calendar','Добавить событие',{date:day})}</>}
 
     {tab===5&&<div className="card"><label>Тема оформления<select value={theme} disabled={busy} onChange={e=>{const v=e.target.value;setDb({...db,Prefs:[{theme:v}]});run({action:'theme',theme:v})}}>
