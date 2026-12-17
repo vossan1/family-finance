@@ -176,7 +176,8 @@ export default function App(){
         {left>0&&g.monthly>0&&<p>При {money(+g.monthly)} в месяц накопите за {Math.ceil(left/g.monthly)} мес.</p>}
         {add('Savings','Внести деньги',{parentId:g.id})}{history('Savings',g.id)}</div>})}</>}
 
-    {tab===4&&<><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)}/>
+    {tab===4&&<><div className="bar">{[-1,0,1].map(k=>k?<button key={k} style={{flex:'0 0 52px',fontSize:22}} aria-label={k<0?'Предыдущий месяц':'Следующий месяц'} onClick={()=>{const v=new Date(Date.UTC(y,m-1+k,1)).toISOString().slice(0,7);setMonth(v);setDay(v+'-01')}}>{k<0?'‹':'›'}</button>
+      :<input key={k} type="month" value={month} onChange={e=>{const v=e.target.value;if(v){setMonth(v);setDay(v+'-01')}}}/>)}</div>
       <div className="cal">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=><small key={x}>{x}</small>)}
         {days.map((d,i)=>{const ev=db.Calendar.filter(e=>occurs(e,d));const marks=[...new Set(ev.map(e=>ICONS[e.type]).filter(Boolean))].slice(0,2);return <button key={d} style={i?undefined:{gridColumnStart:offset+1}} className={d===day?'on':''} onClick={()=>setDay(d)}>
           {marks.length>0&&<b aria-hidden className={marks.some(x=>x==='✨'||x==='🎂')?'party':''}>{marks.join('')}</b>}<em>{i+1}</em><span>{ev.slice(0,3).map(e=><i key={e.id} className={e.owner}/>)}</span></button>})}</div>
