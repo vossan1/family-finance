@@ -43,7 +43,11 @@ const ICONS:Record<string,string>={'Праздник':'✨','День рожде
 const CAL_CSS=`.cal button{position:relative;overflow:hidden;min-height:54px;justify-content:center}.cal button em{position:relative;font-style:normal;font-weight:600;text-shadow:0 0 4px var(--bg)}.cal button span{position:absolute;bottom:4px}
 .cal button b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1;opacity:.55;pointer-events:none;letter-spacing:-8px}
 .cal button.on em{text-shadow:0 0 4px #000a}.cal button b.party{animation:pop 2.4s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.18);opacity:.7}}
-@media(prefers-reduced-motion:reduce){.cal button b.party{animation:none}}`;
+@media(prefers-reduced-motion:reduce){.cal button b.party{animation:none}}
+.cal button.on{isolation:isolate;min-height:64px;border-radius:0;color:var(--ink);background:linear-gradient(150deg,#fff3b0,#d9a520 35%,#fff0a8 60%,#a97c12);clip-path:polygon(0 9%,18% 3%,50% 0,82% 3%,100% 9%,100% 80%,50% 100%,0 80%)}
+.cal button.on::before{content:'';position:absolute;inset:2px;z-index:-1;clip-path:inherit;background:linear-gradient(160deg,#ffffff55 0 38%,transparent 39%),color-mix(in srgb,var(--card) 90%,#d9a520)}
+.cal button.on em{position:absolute;top:6px;font-size:14px;font-weight:800;text-shadow:none}
+.cal button.on b{opacity:1;font-size:24px;padding-top:12px;letter-spacing:-6px}.cal button.on span{bottom:9px}`;
 
 function payoff(balance:number,rate:number,pay:number){
   let months=0,interest=0;
@@ -185,7 +189,7 @@ export default function App(){
       {add('Calendar','Добавить событие',{date:day})}</>}
 
     {tab===5&&<div className="card"><label>Тема оформления<select value={theme} disabled={busy} onChange={e=>{const v=e.target.value;setDb({...db,Prefs:[{theme:v}]});run({action:'theme',theme:v})}}>
-      <option value="">Темная</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>ver 0.3 | created by a.vazhinskiy</small></div>}
+      <option value="">Темная</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>ver 0.5 | created by a.vazhinskiy</small></div>}
 
     {tab===5&&<form className="card" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await run({action:'password',...Object.fromEntries(new FormData(f))})){f.reset();alert('Пароль изменён')}}}>
       <h2>Сменить пароль</h2><input name="old" type="password" placeholder="Старый пароль" required/><input name="next" type="password" placeholder="Новый, от 8 символов" minLength={8} required/><button disabled={busy}>Сохранить пароль</button>
