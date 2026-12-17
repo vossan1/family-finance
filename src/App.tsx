@@ -41,6 +41,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;back
 
 const ICONS:Record<string,string>={'Праздник':'✨','День рождения':'🎂','Оплата счетов':'🧾','Важное дело':'❗','Событие':'❗'};
 const KINDS:[string,string][]=[['Важное дело','important'],['День рождения','birthday'],['Праздник','holiday'],['Оплата счетов','bill'],['Счётчики','meter'],['Событие','event'],['Другое','other']];
+const kind=(type:string)=>KINDS.find(([t])=>t===type)?.[1];
 const CAL_CSS=`.cal button{position:relative;overflow:hidden;min-height:54px;justify-content:center}.cal button em{position:relative;font-style:normal;font-weight:600;text-shadow:0 0 4px var(--bg)}.cal button span{position:absolute;bottom:4px}
 .cal button b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1;opacity:.55;pointer-events:none;letter-spacing:-8px}
 .cal button.on em{text-shadow:0 0 4px #000a}.cal button b.party{animation:pop 2.4s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.18);opacity:.7}}
@@ -57,7 +58,14 @@ const CAL_CSS=`.cal button{position:relative;overflow:hidden;min-height:54px;jus
 .cal button.on[data-k=event]::before{background:repeating-radial-gradient(circle at 0 100%,#ffffff30 0 2px,transparent 2px 9px),linear-gradient(160deg,#4f8ff7,#173a8f)}
 .cal button.on[data-k=other]::before{background:radial-gradient(#ffffff55 1px,transparent 1.5px) 0 0/8px 8px,linear-gradient(160deg,#8a94a6,#3b4354)}
 .cal button.on em{position:relative;top:0;font-size:18px}.cal button.on b{display:none}
-.cal button.on[data-k]{color:#fff}.cal button.on[data-k] em{text-shadow:0 1px 4px #000,0 0 3px #000}.cal button.on[data-k] i{background:#fff}`;
+.cal button.on[data-k]{color:#fff}.cal button.on[data-k] em{text-shadow:0 1px 4px #000,0 0 3px #000}.cal button.on[data-k] i{background:#fff}
+main i[data-k=important]{background:#ff4d42}
+main i[data-k=birthday]{background:#ff5fb0}
+main i[data-k=holiday]{background:#9b6cff}
+main i[data-k=bill]{background:#2fbf84}
+main i[data-k=meter]{background:#19c3e0}
+main i[data-k=event]{background:#4f8ff7}
+main i[data-k=other]{background:#9aa3b2}`;
 
 function payoff(balance:number,rate:number,pay:number){
   let months=0,interest=0;
@@ -136,7 +144,7 @@ export default function App(){
     const a=period.filter(x=>x.date.startsWith(key));
     chart.push({key,name,Доход:sum(a.filter(x=>x.type==='income')),Расход:sum(a.filter(x=>x.type==='expense'))});
   }
-  const item=(table:string,r:Row,title:string,sub:string,value='')=><button className="row" key={r.id} onClick={()=>open(table,r)}><i className={r.owner}/><span>{title}<small>{sub}</small></span><b>{value}</b></button>;
+  const item=(table:string,r:Row,title:string,sub:string,value='')=><button className="row" key={r.id} onClick={()=>open(table,r)}><i className={r.owner} data-k={kind(r.type)}/><span>{title}<small>{sub}</small></span><b>{value}</b></button>;
   const history=(t:string,id:string)=>db[t].filter(x=>x.parentId===id).map(p=>item(t,p,'Взнос',p.date+', '+who[p.author],money(+p.amount)));
   const [y,m]=month.split('-').map(Number);
   const offset=(new Date(y,m-1,1).getDay()+6)%7;
@@ -193,13 +201,12 @@ export default function App(){
     {tab===4&&<><div className="bar">{[-1,0,1].map(k=>k?<button key={k} style={{flex:'0 0 52px',fontSize:22}} aria-label={k<0?'Предыдущий месяц':'Следующий месяц'} onClick={()=>{const v=new Date(Date.UTC(y,m-1+k,1)).toISOString().slice(0,7);setMonth(v);setDay(v+'-01')}}>{k<0?'‹':'›'}</button>
       :<input key={k} type="month" value={month} onChange={e=>{const v=e.target.value;if(v){setMonth(v);setDay(v+'-01')}}}/>)}</div>
       <div className="cal">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=><small key={x}>{x}</small>)}
-        {days.map((d,i)=>{const ev=db.Calendar.filter(e=>occurs(e,d));const marks=[...new Set(ev.map(e=>ICONS[e.type]).filter(Boolean))].slice(0,2);return <button key={d} style={i?undefined:{gridColumnStart:offset+1}} data-k={KINDS.find(([t])=>ev.some(e=>e.type===t))?.[1]} className={d===day?'on':''} onClick={()=>setDay(d)}>
-          {marks.length>0&&<b aria-hidden className={marks.some(x=>x==='✨'||x==='🎂')?'party':''}>{marks.join('')}</b>}<em>{i+1}</em><span>{ev.slice(0,3).map(e=><i key={e.id} className={e.owner}/>)}</span></button>})}</div>
+        {days.map((d,i)=>{const ev=db.Calendar.filter(e=>occurs(e,d));return <button key={d} style={i?undefined:{gridColumnStart:offset+1}} data-k={KINDS.find(([t])=>ev.some(e=>e.type===t))?.[1]} className={d===day?'on':''} onClick={()=>setDay(d)}><em>{i+1}</em><span>{ev.slice(0,3).map(e=><i key={e.id} data-k={kind(e.type)}/>)}</span></button>})}</div>
       <h2>{day}</h2>{db.Calendar.filter(e=>occurs(e,day)).map(e=>item('Calendar',e,(ICONS[e.type]||'')+' '+e.title,`${e.time} ${e.type}, ${who[e.owner]}. ${e.comment}`))}
       {add('Calendar','Добавить событие',{date:day})}</>}
 
     {tab===5&&<div className="card"><label>Тема оформления<select value={theme} disabled={busy} onChange={e=>{const v=e.target.value;setDb({...db,Prefs:[{theme:v}]});run({action:'theme',theme:v})}}>
-      <option value="">Темная</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>ver 0.6 | created by a.vazhinskiy</small></div>}
+      <option value="">Темная</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>ver 0.7 | created by a.vazhinskiy</small></div>}
 
     {tab===5&&<form className="card" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await run({action:'password',...Object.fromEntries(new FormData(f))})){f.reset();alert('Пароль изменён')}}}>
       <h2>Сменить пароль</h2><input name="old" type="password" placeholder="Старый пароль" required/><input name="next" type="password" placeholder="Новый, от 8 символов" minLength={8} required/><button disabled={busy}>Сохранить пароль</button>
