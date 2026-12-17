@@ -40,6 +40,7 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;back
 @media(prefers-reduced-motion:reduce){body::after{animation:none}}`};
 
 const ICONS:Record<string,string>={'Праздник':'✨','День рождения':'🎂','Оплата счетов':'🧾','Важное дело':'❗','Событие':'❗'};
+const KINDS:[string,string][]=[['Важное дело','important'],['День рождения','birthday'],['Праздник','holiday'],['Оплата счетов','bill'],['Счётчики','meter'],['Событие','event'],['Другое','other']];
 const CAL_CSS=`.cal button{position:relative;overflow:hidden;min-height:54px;justify-content:center}.cal button em{position:relative;font-style:normal;font-weight:600;text-shadow:0 0 4px var(--bg)}.cal button span{position:absolute;bottom:4px}
 .cal button b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:32px;line-height:1;opacity:.55;pointer-events:none;letter-spacing:-8px}
 .cal button.on em{text-shadow:0 0 4px #000a}.cal button b.party{animation:pop 2.4s ease-in-out infinite alternate}@keyframes pop{to{transform:scale(1.18);opacity:.7}}
@@ -47,7 +48,16 @@ const CAL_CSS=`.cal button{position:relative;overflow:hidden;min-height:54px;jus
 .cal button.on{isolation:isolate;min-height:64px;border-radius:0;color:var(--ink);background:linear-gradient(150deg,#fff3b0,#d9a520 35%,#fff0a8 60%,#a97c12);clip-path:polygon(0 9%,18% 3%,50% 0,82% 3%,100% 9%,100% 80%,50% 100%,0 80%)}
 .cal button.on::before{content:'';position:absolute;inset:2px;z-index:-1;clip-path:inherit;background:linear-gradient(160deg,#ffffff55 0 38%,transparent 39%),color-mix(in srgb,var(--card) 90%,#d9a520)}
 .cal button.on em{position:absolute;top:6px;font-size:14px;font-weight:800;text-shadow:none}
-.cal button.on b{opacity:1;font-size:24px;padding-top:12px;letter-spacing:-6px}.cal button.on span{bottom:9px}`;
+.cal button.on b{opacity:1;font-size:24px;padding-top:12px;letter-spacing:-6px}.cal button.on span{bottom:9px}
+.cal button.on[data-k=important]::before{background:repeating-linear-gradient(45deg,#ffffff2e 0 4px,transparent 4px 10px),linear-gradient(160deg,#ff5a4d,#8f0f1f)}
+.cal button.on[data-k=birthday]::before{background:radial-gradient(circle,#fff36b 2px,transparent 2.5px) 0 0/15px 17px,radial-gradient(circle,#6ff0ff 2px,transparent 2.5px) 7px 9px/19px 15px,radial-gradient(circle,#ffffffcc 1.5px,transparent 2px) 3px 5px/11px 13px,linear-gradient(160deg,#ff6fb5,#a3187a)}
+.cal button.on[data-k=holiday]::before{background:repeating-conic-gradient(from 0deg at 50% 50%,#ffe68a3d 0 10deg,transparent 10deg 30deg),linear-gradient(160deg,#8b5cf6,#3b1686)}
+.cal button.on[data-k=bill]::before{background:repeating-linear-gradient(0deg,#ffffff30 0 2px,transparent 2px 8px),linear-gradient(160deg,#2fbf84,#0b5a3d)}
+.cal button.on[data-k=meter]::before{background:repeating-linear-gradient(0deg,#ffffff2b 0 1px,transparent 1px 9px),repeating-linear-gradient(90deg,#ffffff2b 0 1px,transparent 1px 9px),linear-gradient(160deg,#20b8d6,#0a4f73)}
+.cal button.on[data-k=event]::before{background:repeating-radial-gradient(circle at 0 100%,#ffffff30 0 2px,transparent 2px 9px),linear-gradient(160deg,#4f8ff7,#173a8f)}
+.cal button.on[data-k=other]::before{background:radial-gradient(#ffffff55 1px,transparent 1.5px) 0 0/8px 8px,linear-gradient(160deg,#8a94a6,#3b4354)}
+.cal button.on em{position:relative;top:0;font-size:18px}.cal button.on b{display:none}
+.cal button.on[data-k]{color:#fff}.cal button.on[data-k] em{text-shadow:0 1px 4px #000,0 0 3px #000}.cal button.on[data-k] i{background:#fff}`;
 
 function payoff(balance:number,rate:number,pay:number){
   let months=0,interest=0;
@@ -183,13 +193,13 @@ export default function App(){
     {tab===4&&<><div className="bar">{[-1,0,1].map(k=>k?<button key={k} style={{flex:'0 0 52px',fontSize:22}} aria-label={k<0?'Предыдущий месяц':'Следующий месяц'} onClick={()=>{const v=new Date(Date.UTC(y,m-1+k,1)).toISOString().slice(0,7);setMonth(v);setDay(v+'-01')}}>{k<0?'‹':'›'}</button>
       :<input key={k} type="month" value={month} onChange={e=>{const v=e.target.value;if(v){setMonth(v);setDay(v+'-01')}}}/>)}</div>
       <div className="cal">{['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=><small key={x}>{x}</small>)}
-        {days.map((d,i)=>{const ev=db.Calendar.filter(e=>occurs(e,d));const marks=[...new Set(ev.map(e=>ICONS[e.type]).filter(Boolean))].slice(0,2);return <button key={d} style={i?undefined:{gridColumnStart:offset+1}} className={d===day?'on':''} onClick={()=>setDay(d)}>
+        {days.map((d,i)=>{const ev=db.Calendar.filter(e=>occurs(e,d));const marks=[...new Set(ev.map(e=>ICONS[e.type]).filter(Boolean))].slice(0,2);return <button key={d} style={i?undefined:{gridColumnStart:offset+1}} data-k={KINDS.find(([t])=>ev.some(e=>e.type===t))?.[1]} className={d===day?'on':''} onClick={()=>setDay(d)}>
           {marks.length>0&&<b aria-hidden className={marks.some(x=>x==='✨'||x==='🎂')?'party':''}>{marks.join('')}</b>}<em>{i+1}</em><span>{ev.slice(0,3).map(e=><i key={e.id} className={e.owner}/>)}</span></button>})}</div>
       <h2>{day}</h2>{db.Calendar.filter(e=>occurs(e,day)).map(e=>item('Calendar',e,(ICONS[e.type]||'')+' '+e.title,`${e.time} ${e.type}, ${who[e.owner]}. ${e.comment}`))}
       {add('Calendar','Добавить событие',{date:day})}</>}
 
     {tab===5&&<div className="card"><label>Тема оформления<select value={theme} disabled={busy} onChange={e=>{const v=e.target.value;setDb({...db,Prefs:[{theme:v}]});run({action:'theme',theme:v})}}>
-      <option value="">Темная</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>ver 0.5 | created by a.vazhinskiy</small></div>}
+      <option value="">Темная</option><option value="light">Светлая</option><option value="pink">Розовая с блёстками ✨</option></select></label><small>ver 0.6 | created by a.vazhinskiy</small></div>}
 
     {tab===5&&<form className="card" onSubmit={async e=>{e.preventDefault();const f=e.currentTarget;if(await run({action:'password',...Object.fromEntries(new FormData(f))})){f.reset();alert('Пароль изменён')}}}>
       <h2>Сменить пароль</h2><input name="old" type="password" placeholder="Старый пароль" required/><input name="next" type="password" placeholder="Новый, от 8 символов" minLength={8} required/><button disabled={busy}>Сохранить пароль</button>
